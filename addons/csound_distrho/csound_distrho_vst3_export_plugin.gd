@@ -64,6 +64,16 @@ func _export_end() -> void:
 		if FileAccess.file_exists(old_bin):
 			DirAccess.rename_absolute(old_bin, new_bin)
 
+		if target_platform == "macos":
+			var plist_path := root_target_path.path_join("Contents/Info.plist")
+			if FileAccess.file_exists(plist_path):
+				var plist := FileAccess.get_file_as_string(plist_path)
+				plist = plist.replace("<string>csound-distrho</string>", "<string>%s</string>" % plugin_name)
+				plist = plist.replace("studio.kx.distrho.csound-distrho", "studio.kx.distrho.%s" % plugin_name)
+				var plist_file := FileAccess.open(plist_path, FileAccess.WRITE)
+				if plist_file != null:
+					plist_file.store_string(plist)
+
 
 static func _vst3_arch_dir(platform: String) -> String:
 	match platform:
@@ -96,13 +106,20 @@ static func _provider_filename(platform: String) -> String:
 
 
 static func _copy_directory(src: String, dest: String) -> Error:
-	var src_dir := DirAccess.open(src)
-	if src_dir == null:
-		return DirAccess.get_open_error()
-
 	var err := DirAccess.make_dir_recursive_absolute(dest)
 	if err != OK and err != ERR_ALREADY_EXISTS:
 		return err
+
+	var src_root_abs := ProjectSettings.globalize_path(src)
+	if OS.get_name().to_lower() != "windows":
+		var output := []
+		var code := OS.execute("cp", ["-a", src_root_abs.path_join("."), dest], output, true)
+		if code == 0:
+			return OK
+
+	var src_dir := DirAccess.open(src)
+	if src_dir == null:
+		return DirAccess.get_open_error()
 
 	for directory in src_dir.get_directories():
 		err = _copy_directory(src.path_join(directory), dest.path_join(directory))

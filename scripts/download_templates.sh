@@ -5,7 +5,7 @@ REPO="${CSOUND_DISTRHO_REPO:-nonameentername/csound-distrho}"
 VERSION="${CSOUND_DISTRHO_VERSION:-v0.1.0-beta.1}"
 PLATFORMS="${1:-linux macos windows}"
 
-dir=$(realpath .)
+dir=$(pwd -P)
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 

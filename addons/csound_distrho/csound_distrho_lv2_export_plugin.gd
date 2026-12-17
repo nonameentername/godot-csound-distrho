@@ -144,13 +144,20 @@ static func _provider_filename(platform: String) -> String:
 
 
 static func _copy_directory(src: String, dest: String) -> Error:
-	var src_dir := DirAccess.open(src)
-	if src_dir == null:
-		return DirAccess.get_open_error()
-
 	var err := DirAccess.make_dir_recursive_absolute(dest)
 	if err != OK and err != ERR_ALREADY_EXISTS:
 		return err
+
+	var src_root_abs := ProjectSettings.globalize_path(src)
+	if OS.get_name().to_lower() != "windows":
+		var output := []
+		var code := OS.execute("cp", ["-a", src_root_abs.path_join("."), dest], output, true)
+		if code == 0:
+			return OK
+
+	var src_dir := DirAccess.open(src)
+	if src_dir == null:
+		return DirAccess.get_open_error()
 
 	for directory in src_dir.get_directories():
 		err = _copy_directory(src.path_join(directory), dest.path_join(directory))
