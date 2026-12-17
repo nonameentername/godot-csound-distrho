@@ -1,9 +1,15 @@
 godot-csound-distrho
 ====================
 
+![godot-csound-distrho](./images/godot_csound_distrho.png)
+
 [![builds](https://github.com/nonameentername/godot-csound-distrho/actions/workflows/builds.yml/badge.svg)](https://github.com/nonameentername/godot-csound-distrho/actions/workflows/builds.yml)
 
 Godot addon for [csound-distrho](https://github.com/nonameentername/csound-distrho), enabling self-contained LV2 and VST3 Csound audio plugin exports with Godot Web UIs.
+
+## Projects using godot-csound-distrho
+
+* [godot-csound-distrho-example](https://github.com/nonameentername/godot-csound-distrho-example) - A minimal Godot + Csound DISTRHO synthesizer plugin example.
 
 How to Install
 --------------
