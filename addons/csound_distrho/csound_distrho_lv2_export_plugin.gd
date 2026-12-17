@@ -3,12 +3,14 @@ extends EditorExportPlugin
 class_name CsoundDistrhoLv2ExportPlugin
 
 const MODE_EXECUTABLE := 493 # Unix 0755
+const PluginInstance = preload("res://addons/csound_distrho/csound_distrho_plugin_instance.gd")
 
 var lv2_enabled: bool = false
 var host_platform: String = ""
 var target_platform: String = ""
 var target_path: String = ""
 var build_type: String = "release"
+var plugin_info_bytes: PackedByteArray = PackedByteArray()
 
 
 func _get_name() -> String:
@@ -27,6 +29,11 @@ func _export_begin(features: PackedStringArray, is_debug: bool, path: String, _f
 			break
 
 	lv2_enabled = ("lv2" in features) and (target_platform in ["linux", "macos", "windows"])
+	plugin_info_bytes = PackedByteArray()
+	if lv2_enabled:
+		plugin_info_bytes = PluginInstance.load_project_plugin_info_json()
+		if not plugin_info_bytes.is_empty():
+			add_file("res://distrho_plugin_info.json", plugin_info_bytes, false)
 
 
 func _export_end() -> void:
@@ -76,11 +83,20 @@ func _generate_ttl() -> void:
 		FileAccess.set_unix_permissions(generator_abs, MODE_EXECUTABLE)
 
 	var host_dsp_dir := ProjectSettings.globalize_path(host_dsp_res.get_base_dir())
-	if FileAccess.file_exists("res://distrho_plugin_info.json"):
-		DirAccess.copy_absolute(
+	var temp_info_path := host_dsp_dir.path_join("distrho_plugin_info.json")
+	var wrote_temp_info := false
+	if not plugin_info_bytes.is_empty():
+		var info_file := FileAccess.open(temp_info_path, FileAccess.WRITE)
+		if info_file != null:
+			info_file.store_buffer(plugin_info_bytes)
+			info_file.close()
+			wrote_temp_info = true
+	elif FileAccess.file_exists("res://distrho_plugin_info.json"):
+		if DirAccess.copy_absolute(
 			ProjectSettings.globalize_path("res://distrho_plugin_info.json"),
-			host_dsp_dir.path_join("distrho_plugin_info.json")
-		)
+			temp_info_path
+		) == OK:
+			wrote_temp_info = true
 
 	var old_path := OS.get_environment("PATH")
 	if host_platform == "windows":
@@ -97,6 +113,9 @@ func _generate_ttl() -> void:
 
 	if host_platform == "windows":
 		OS.set_environment("PATH", old_path)
+
+	if wrote_temp_info and FileAccess.file_exists(temp_info_path):
+		DirAccess.remove_absolute(temp_info_path)
 
 	if code != 0:
 		push_warning("CsoundDistrhoLv2ExportPlugin: lv2_ttl_generator exited with %d: %s" % [code, "\n".join(output)])
