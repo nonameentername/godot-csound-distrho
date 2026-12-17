@@ -73,6 +73,11 @@ jobs:
     name: MacOS build
     runs-on: ubuntu-latest
     steps:
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          docker-images: false
+
       - name: Checkout source code
         uses: actions/checkout@v4
         with:
