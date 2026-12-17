@@ -16,7 +16,7 @@ func _get_name() -> String:
 
 func _export_begin(features: PackedStringArray, is_debug: bool, path: String, _flags: int) -> void:
 	target_platform = ""
-	root_target_path = path.get_base_dir()
+	root_target_path = ProjectSettings.globalize_path(path).get_base_dir()
 	build_type = "debug" if is_debug else "release"
 
 	for platform in ["linux", "macos", "windows"]:
@@ -110,10 +110,12 @@ static func _copy_directory(src: String, dest: String) -> Error:
 			return err
 
 	for file in src_dir.get_files():
-		err = DirAccess.copy_absolute(
-			ProjectSettings.globalize_path(src.path_join(file)),
-			dest.path_join(file)
-		)
+		var src_abs := ProjectSettings.globalize_path(src.path_join(file))
+		var dst_abs := dest.path_join(file)
+		var mode := -1
+		if file.ends_with(".so") or file.ends_with(".dylib") or ".so." in file or dest.ends_with("/Contents/MacOS"):
+			mode = MODE_EXECUTABLE
+		err = DirAccess.copy_absolute(src_abs, dst_abs, mode)
 		if err != OK:
 			return err
 
