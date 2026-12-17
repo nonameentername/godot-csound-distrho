@@ -70,10 +70,14 @@ jobs:
           enableCrossOsArchive: true
 
   macos-build:
-    if: false
     name: MacOS build
     runs-on: ubuntu-latest
     steps:
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          docker-images: false
+
       - name: Checkout source code
         uses: actions/checkout@v4
         with:
@@ -198,6 +202,54 @@ jobs:
           mkdir -p build/export/windows/godot-csound-distrho.vst3
           godot --headless --export-pack "Windows VST3" build/export/windows/godot-csound-distrho.vst3/index.pck
           ./pluginval.exe --strictness-level 5 --skip-gui-tests build/export/windows/godot-csound-distrho.vst3
+
+  verify-macos-build:
+    name: Verify MacOS build
+    runs-on: macos-latest
+    needs: macos-build
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download csound-distrho macOS templates
+        run: ./scripts/download_templates.sh macos
+
+      - name: Restore MacOS provider
+        uses: actions/cache/restore@v4
+        with:
+          path: addons/csound_distrho/bin/macos
+          key: macos-provider-${{ github.run_id }}
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Godot import
+        continue-on-error: true
+        run: godot --headless --import
+
+      - name: Install pluginval
+        run: |
+          curl -sSL https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip -o pluginval.zip
+          unzip -o pluginval.zip
+          rm -f pluginval.zip
+
+      - name: Export and verify LV2 (loaded from Godot PCK)
+        run: |
+          mkdir -p build/export/macos/godot-csound-distrho.lv2
+          godot --headless --export-pack "macOS LV2" build/export/macos/godot-csound-distrho.lv2/index.pck
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests build/export/macos/godot-csound-distrho.lv2
+
+      - name: Export and verify VST3 (loaded from Godot PCK)
+        run: |
+          mkdir -p build/export/macos/godot-csound-distrho.vst3
+          godot --headless --export-pack "macOS VST3" build/export/macos/godot-csound-distrho.vst3/index.pck
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests build/export/macos/godot-csound-distrho.vst3
 
   publish_artifacts:
     if: false
