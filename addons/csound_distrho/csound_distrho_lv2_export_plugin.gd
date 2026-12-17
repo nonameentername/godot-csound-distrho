@@ -82,6 +82,11 @@ func _generate_ttl() -> void:
 			host_dsp_dir.path_join("distrho_plugin_info.json")
 		)
 
+	var old_path := OS.get_environment("PATH")
+	if host_platform == "windows":
+		var win_dsp_dir := host_dsp_dir.replace("/", "\\")
+		OS.set_environment("PATH", win_dsp_dir + ";" + old_path)
+
 	var output := []
 	var code := OS.execute(
 		generator_abs,
@@ -89,8 +94,33 @@ func _generate_ttl() -> void:
 		output,
 		true
 	)
+
+	if host_platform == "windows":
+		OS.set_environment("PATH", old_path)
+
 	if code != 0:
 		push_warning("CsoundDistrhoLv2ExportPlugin: lv2_ttl_generator exited with %d: %s" % [code, "\n".join(output)])
+		return
+
+	# Ensure manifest.ttl declares the target platform's native LV2 UI type when cross-exporting.
+	var manifest_path := target_path.path_join("manifest.ttl")
+	if FileAccess.file_exists(manifest_path):
+		var target_ui := _lv2_ui_type(target_platform)
+		var content := FileAccess.get_file_as_string(manifest_path)
+		content = content.replace("ui:X11UI", target_ui).replace("ui:WindowsUI", target_ui).replace("ui:CocoaUI", target_ui)
+		var out_file := FileAccess.open(manifest_path, FileAccess.WRITE)
+		if out_file != null:
+			out_file.store_string(content)
+
+
+static func _lv2_ui_type(platform: String) -> String:
+	match platform:
+		"windows":
+			return "ui:WindowsUI"
+		"macos":
+			return "ui:CocoaUI"
+		_:
+			return "ui:X11UI"
 
 
 static func _library_extension(platform: String) -> String:

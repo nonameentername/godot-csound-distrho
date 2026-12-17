@@ -45,7 +45,6 @@ jobs:
           key: linux-provider-${{ github.run_id }}
 
   windows-build:
-    if: false
     name: Windows build
     runs-on: ubuntu-latest
     steps:
@@ -147,6 +146,58 @@ jobs:
           mkdir -p build/export/linux/godot-csound-distrho.vst3
           godot --headless --export-pack "Linux VST3" build/export/linux/godot-csound-distrho.vst3/index.pck
           ./pluginval --strictness-level 5 --skip-gui-tests build/export/linux/godot-csound-distrho.vst3
+
+  verify-windows-build:
+    name: Verify Windows build
+    runs-on: windows-latest
+    needs: windows-build
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download csound-distrho Windows templates
+        run: ./scripts/download_templates.sh windows
+
+      - name: Restore Windows provider
+        uses: actions/cache/restore@v4
+        with:
+          path: addons/csound_distrho/bin/windows
+          key: windows-provider-${{ github.run_id }}
+          enableCrossOsArchive: true
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Godot import
+        continue-on-error: true
+        run: godot --headless --import
+
+      - name: Install pluginval
+        run: |
+          curl -sSL https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -o pluginval.zip
+          powershell -Command "Expand-Archive -Force pluginval.zip ."
+          rm -f pluginval.zip
+
+      - name: Export and verify LV2 (loaded from Godot PCK)
+        run: |
+          mkdir -p build/export/windows/godot-csound-distrho.lv2
+          godot --headless --export-pack "Windows LV2" build/export/windows/godot-csound-distrho.lv2/index.pck
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests build/export/windows/godot-csound-distrho.lv2
+
+      - name: Export and verify VST3 (loaded from Godot PCK)
+        run: |
+          mkdir -p build/export/windows/godot-csound-distrho.vst3
+          godot --headless --export-pack "Windows VST3" build/export/windows/godot-csound-distrho.vst3/index.pck
+          ./pluginval.exe --strictness-level 5 --skip-gui-tests build/export/windows/godot-csound-distrho.vst3
 
   publish_artifacts:
     if: false
