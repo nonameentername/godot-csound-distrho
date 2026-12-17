@@ -31,9 +31,9 @@ if(WIN32 OR MINGW)
     )
     if(MINGW)
         target_link_options(csound_distrho_provider PRIVATE
+            -static
             -static-libgcc
             -static-libstdc++
-            -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
         )
     endif()
 else()

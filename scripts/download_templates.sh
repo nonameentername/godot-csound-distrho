@@ -20,7 +20,19 @@ for platform in $PLATFORMS; do
 
     extract_dir="$tmp_dir/$platform"
     mkdir -p "$extract_dir"
-    unzip -qo "$tmp_dir/$archive" -d "$extract_dir"
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -qo "$tmp_dir/$archive" -d "$extract_dir"
+    elif command -v powershell >/dev/null 2>&1; then
+        win_archive="$tmp_dir/$archive"
+        win_extract="$extract_dir"
+        if command -v cygpath >/dev/null 2>&1; then
+            win_archive=$(cygpath -w "$win_archive")
+            win_extract=$(cygpath -w "$win_extract")
+        fi
+        powershell -NoProfile -Command "Expand-Archive -Force '$win_archive' '$win_extract'"
+    else
+        python3 -m zipfile -e "$tmp_dir/$archive" "$extract_dir"
+    fi
 
     for env in debug release; do
         src="$extract_dir/build/$platform/$env"
