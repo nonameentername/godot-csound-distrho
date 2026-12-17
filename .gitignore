@@ -1,0 +1,6 @@
+build/
+.godot/
+.cache/
+compile_commands.json
+addons/csound_distrho/bin/
+addons/csound_distrho/templates/

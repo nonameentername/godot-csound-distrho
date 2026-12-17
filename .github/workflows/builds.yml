@@ -1,0 +1,156 @@
+name: builds
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.ref }}
+
+env:
+  CSOUND_DISTRHO_VERSION: v0.1.0-beta.1
+  IMAGE_VERSION: v1
+
+jobs:
+  linux-build:
+    if: false
+    name: Linux/Ubuntu build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Build provider (Debug & Release)
+        uses: nonameentername/docker-run-action@v3
+        with:
+          image: ghcr.io/nonameentername/csound-distrho-ubuntu:${{ env.IMAGE_VERSION }}
+          options: -v ${{ github.workspace }}:${{ github.workspace }} --workdir ${{ github.workspace }}
+          run: |
+            ./platform/ubuntu/build_debug.sh
+            ./platform/ubuntu/build_release.sh
+
+      - name: Cache Linux artifacts
+        uses: actions/cache@v4
+        with:
+          path: addons/csound_distrho/bin/linux
+          key: linux-provider-${{ github.run_id }}
+
+  windows-build:
+    if: false
+    name: Windows build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Build provider (Debug & Release)
+        uses: nonameentername/docker-run-action@v3
+        with:
+          image: ghcr.io/nonameentername/csound-distrho-mingw:${{ env.IMAGE_VERSION }}
+          options: -v ${{ github.workspace }}:${{ github.workspace }} --workdir ${{ github.workspace }}
+          run: |
+            ./platform/mingw/build_debug.sh
+            ./platform/mingw/build_release.sh
+
+      - name: Cache Windows artifacts
+        uses: actions/cache@v4
+        with:
+          path: addons/csound_distrho/bin/windows
+          key: windows-provider-${{ github.run_id }}
+          enableCrossOsArchive: true
+
+  macos-build:
+    if: false
+    name: MacOS build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Build provider (Debug & Release)
+        uses: nonameentername/docker-run-action@v3
+        with:
+          image: ghcr.io/nonameentername/csound-distrho-osxcross:${{ env.IMAGE_VERSION }}
+          options: -v ${{ github.workspace }}:${{ github.workspace }} --workdir ${{ github.workspace }}
+          run: |
+            ./platform/osxcross/build_debug.sh
+            ./platform/osxcross/build_release.sh
+
+      - name: Cache MacOS artifacts
+        uses: actions/cache@v4
+        with:
+          path: addons/csound_distrho/bin/macos
+          key: macos-provider-${{ github.run_id }}
+
+  publish_artifacts:
+    if: false
+    name: Publish Artifacts
+    runs-on: ubuntu-latest
+    needs: [linux-build, windows-build, macos-build]
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download csound-distrho templates
+        run: ./scripts/download_templates.sh "linux macos windows"
+
+      - name: Restore Linux provider
+        uses: actions/cache/restore@v4
+        with:
+          path: addons/csound_distrho/bin/linux
+          key: linux-provider-${{ github.run_id }}
+
+      - name: Restore Windows provider
+        uses: actions/cache/restore@v4
+        with:
+          path: addons/csound_distrho/bin/windows
+          key: windows-provider-${{ github.run_id }}
+          enableCrossOsArchive: true
+
+      - name: Restore MacOS provider
+        uses: actions/cache/restore@v4
+        with:
+          path: addons/csound_distrho/bin/macos
+          key: macos-provider-${{ github.run_id }}
+
+      - name: Update minor version
+        id: tag
+        uses: anothrNick/github-tag-action@1.36.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WITH_V: true
+          DRY_RUN: true
+          RELEASE_BRANCHES: none
+
+      - name: Zip godot-csound-distrho addon
+        run: zip -ry godot-csound-distrho_${{ env.TAG_VERSION }}.zip ./addons/csound_distrho
+        env:
+          TAG_VERSION: ${{ steps.tag.outputs.new_tag }}
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ github.token }}
+          tag_name: ${{ env.TAG_VERSION }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            godot-csound-distrho_${{ env.TAG_VERSION }}.zip
+        env:
+          TAG_VERSION: ${{ steps.tag.outputs.new_tag }}
