@@ -3,11 +3,13 @@ extends EditorExportPlugin
 class_name CsoundDistrhoVst3ExportPlugin
 
 const MODE_EXECUTABLE := 493 # Unix 0755
+const PluginInstance = preload("res://addons/csound_distrho/csound_distrho_plugin_instance.gd")
 
 var vst3_enabled: bool = false
 var target_platform: String = ""
 var root_target_path: String = ""
 var build_type: String = "release"
+var plugin_info_bytes: PackedByteArray = PackedByteArray()
 
 
 func _get_name() -> String:
@@ -25,6 +27,11 @@ func _export_begin(features: PackedStringArray, is_debug: bool, path: String, _f
 			break
 
 	vst3_enabled = ("vst3" in features) and (target_platform in ["linux", "macos", "windows"])
+	plugin_info_bytes = PackedByteArray()
+	if vst3_enabled:
+		plugin_info_bytes = PluginInstance.load_project_plugin_info_json()
+		if not plugin_info_bytes.is_empty():
+			add_file("res://distrho_plugin_info.json", plugin_info_bytes, false)
 
 
 func _export_end() -> void:
