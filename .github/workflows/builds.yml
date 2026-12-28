@@ -296,6 +296,23 @@ jobs:
           godot --headless --export-pack "macOS CLAP" build/export/macos/godot-csound-distrho.clap/index.pck
           ./clap-validator validate build/export/macos/godot-csound-distrho.clap
 
+      - name: Export and verify AU (loaded from Godot PCK)
+        run: |
+          mkdir -p build/export/macos/godot-csound-distrho.component
+          godot --headless --export-pack "macOS AU" build/export/macos/godot-csound-distrho.component/index.pck
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/godot-csound-distrho.component"
+          cp -a build/export/macos/godot-csound-distrho.component "$HOME/Library/Audio/Plug-Ins/Components/"
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            if auval -a | grep -E "aumf[[:space:]]+GCsD[[:space:]]+CSnd"; then
+              break
+            fi
+            sleep 1
+          done
+          auval -v aumf GCsD CSnd
+          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/godot-csound-distrho.component"
+
   publish_artifacts:
     if: ${{ github.ref == 'refs/heads/main' }}
     name: Publish Artifacts
