@@ -42,6 +42,10 @@ func get_unique_id() -> String:
 	return "csnd"
 
 
+func get_brand_id() -> String:
+	return "CSnd"
+
+
 func get_csd() -> String:
 	return "res://default.csd"
 
@@ -76,15 +80,23 @@ func get_parameters() -> Array[CsoundDistrhoParameter]:
 
 func get_input_ports() -> Array[CsoundDistrhoAudioPort]:
 	return [
-		CsoundDistrhoAudioPort.create("Input Left", "input_left", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO),
-		CsoundDistrhoAudioPort.create("Input Right", "input_right", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO),
+		CsoundDistrhoAudioPort.create(
+			"Input Left", "input_left", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO
+		),
+		CsoundDistrhoAudioPort.create(
+			"Input Right", "input_right", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO
+		),
 	]
 
 
 func get_output_ports() -> Array[CsoundDistrhoAudioPort]:
 	return [
-		CsoundDistrhoAudioPort.create("Output Left", "output_left", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO),
-		CsoundDistrhoAudioPort.create("Output Right", "output_right", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO),
+		CsoundDistrhoAudioPort.create(
+			"Output Left", "output_left", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO
+		),
+		CsoundDistrhoAudioPort.create(
+			"Output Right", "output_right", CsoundDistrhoAudioPort.PortGroup.PORT_GROUP_STEREO
+		),
 	]
 
 
@@ -113,6 +125,7 @@ func to_dict() -> Dictionary:
 			out_ports_arr.append(port.to_dict())
 
 	return {
+		"brand_id": get_brand_id(),
 		"csd": get_csd().trim_prefix("res://"),
 		"description": get_description(),
 		"homepage": get_homepage(),
@@ -125,7 +138,8 @@ func to_dict() -> Dictionary:
 		"parameters": params_arr,
 		"programs": get_programs(),
 		"state_values": get_state_values(),
-		"ui": {
+		"ui":
+		{
 			"debug": is_ui_debug(),
 			"entry": get_ui_entry(),
 			"height": get_ui_height(),
@@ -144,7 +158,9 @@ func to_json_string() -> String:
 
 
 static func load_project_plugin_info_json() -> PackedByteArray:
-	var instance_path := str(ProjectSettings.get_setting(PROJECT_SETTING_PATH, DEFAULT_INSTANCE_PATH))
+	var instance_path := str(
+		ProjectSettings.get_setting(PROJECT_SETTING_PATH, DEFAULT_INSTANCE_PATH)
+	)
 	if not instance_path.is_empty() and ResourceLoader.exists(instance_path):
 		var res := ResourceLoader.load(instance_path)
 		if res is GDScript:
