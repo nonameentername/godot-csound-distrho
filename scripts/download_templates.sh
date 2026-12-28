@@ -1,11 +1,21 @@
 #!/bin/bash
 set -e
 
-REPO="${CSOUND_DISTRHO_REPO:-nonameentername/csound-distrho}"
-VERSION="${CSOUND_DISTRHO_VERSION:-v0.1.0-beta.1}"
+dir=$(pwd -P)
+_override_repo="${CSOUND_DISTRHO_REPO:-}"
+_override_version="${CSOUND_DISTRHO_VERSION:-}"
+
+if [ -f "$dir/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$dir/.env"
+    set +a
+fi
+
+REPO="${_override_repo:-${CSOUND_DISTRHO_REPO:-nonameentername/csound-distrho}}"
+VERSION="${_override_version:-${CSOUND_DISTRHO_VERSION:?CSOUND_DISTRHO_VERSION must be set in .env or environment}}"
 PLATFORMS="${1:-linux macos windows}"
 
-dir=$(pwd -P)
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 

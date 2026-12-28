@@ -1,7 +1,10 @@
-UBUNTU_IMAGE ?= ghcr.io/nonameentername/csound-distrho-ubuntu:v1
-MINGW_IMAGE ?= ghcr.io/nonameentername/csound-distrho-mingw:v1
-OSXCROSS_IMAGE ?= ghcr.io/nonameentername/csound-distrho-osxcross:v1
-CSOUND_DISTRHO_VERSION ?= v0.1.0-beta.1
+-include .env
+export
+
+IMAGE_VERSION ?= v1
+UBUNTU_IMAGE ?= ghcr.io/nonameentername/csound-distrho-ubuntu:$(IMAGE_VERSION)
+MINGW_IMAGE ?= ghcr.io/nonameentername/csound-distrho-mingw:$(IMAGE_VERSION)
+OSXCROSS_IMAGE ?= ghcr.io/nonameentername/csound-distrho-osxcross:$(IMAGE_VERSION)
 
 SHELL_COMMAND = bash
 
