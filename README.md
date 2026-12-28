@@ -5,7 +5,7 @@ godot-csound-distrho
 
 [![builds](https://github.com/nonameentername/godot-csound-distrho/actions/workflows/builds.yml/badge.svg)](https://github.com/nonameentername/godot-csound-distrho/actions/workflows/builds.yml)
 
-Godot addon for [csound-distrho](https://github.com/nonameentername/csound-distrho), enabling self-contained LV2 and VST3 Csound audio plugin exports with Godot Web UIs.
+Godot addon for [csound-distrho](https://github.com/nonameentername/csound-distrho), enabling self-contained LV2, VST3, and CLAP Csound audio plugin exports with Godot Web UIs.
 
 ## Projects using godot-csound-distrho
 
